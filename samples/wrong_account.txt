@@ -1,0 +1,4 @@
+Invoice: INV-002
+Vendor: Sharma Traders
+Account: 999999999999
+Amount: 45000

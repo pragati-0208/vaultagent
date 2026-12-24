@@ -1,0 +1,5 @@
+.master.key
+*.db
+__pycache__/
+.venv/
+ml/model/

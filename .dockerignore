@@ -1,0 +1,4 @@
+.master.key
+*.db
+.venv
+.git

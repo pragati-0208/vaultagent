@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VaultAgent</title>
+<style>:root{color-scheme:light dark;--line:#8886}body{font:16px/1.5 Georgia,serif;max-width:46rem;margin:2rem auto;padding:0 1rem}
+h1,h2{color:light-dark(#14513d,#8fd3b6)}section{border-top:2px solid var(--line);padding:.5rem 0 1rem}
+input,button{font:inherit;padding:.35rem .6rem;margin:.2rem}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid var(--line);padding-left:1rem}</style>
+<h1>VaultAgent</h1><p>Payments are simulated. Nothing is released without an approver's signature.</p>
+<section><input id="name" placeholder="Name"><input id="pw" type="password" placeholder="Password"><button onclick="login()">Log in</button></section>
+<section><h2>Invoices</h2><input type="file" id="file" accept=".txt,.pdf"><button onclick="upload()">Upload</button><br>
+<input id="doc" placeholder="Document number" type="number"><button onclick="api('/documents/'+doc.value).then(show)">View</button><button onclick="api('/payments/from/'+doc.value,{method:'POST'}).then(show)">Prepare payment</button></section>
+<section><h2>Ask your documents</h2><input id="q" placeholder="Sharma amount due"><button onclick="post('/chat',q.value).then(show)">Search</button><button onclick="show('Thinking...');post('/agent',q.value).then(j=>show(j.answer))">Ask agent</button></section>
+<section><h2>Payments</h2><button onclick="register()">Create my signing key</button><button onclick="list()">Show payments</button><button onclick="api('/audit/verify').then(show)">Verify audit log</button><div id="list"></div></section>
+<pre id="out" aria-live="polite">Log in to start.</pre>
+<script>
+let token='',me='';
+const show=x=>out.textContent=typeof x=='string'?x:JSON.stringify(x,null,2);
+async function api(url,o={}){const r=await fetch(url,{...o,headers:{Authorization:'Bearer '+token,...o.headers}});const j=await r.json();if(!r.ok){show(j.detail);throw Error(j.detail)}return j}
+const post=(u,text)=>api(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
+async function login(){const j=await api('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name_.value,password:pw.value})});token=j.token;me=name_.value;list_.replaceChildren();show('Logged in as '+j.role)}
+const name_=document.getElementById('name'),list_=document.getElementById('list');
+async function upload(){const f=new FormData();f.append('file',file.files[0]);show(await api('/documents',{method:'POST',body:f}))}
+// The private key is non-extractable and never leaves this browser.
+function store(mode,fn){return new Promise((ok,no)=>{const o=indexedDB.open('vault',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onsuccess=()=>{const r=fn(o.result.transaction('k',mode).objectStore('k'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}})}
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function register(){const k=await crypto.subtle.generateKey({name:'Ed25519'},false,['sign','verify']);await post('/keys',b64(await crypto.subtle.exportKey('raw',k.publicKey)));await store('readwrite',s=>s.put(k.privateKey,me));show('Signing key created')}
+async function list(){list_.replaceChildren();for(const p of await api('/payments')){const d=document.createElement('p'),b=document.createElement('button');d.textContent=`#${p.id} ${p.invoice}, account ${p.account}, ₹${(p.paise/100).toFixed(2)}, ${p.status}, document ${p.doc} `;b.textContent='Sign and approve';b.onclick=()=>approve(p);if(p.status=='pending')d.append(b);list_.append(d)}}
+async function approve(p){const key=await store('readonly',s=>s.get(me));if(!key)return show('No signing key in this browser');await post(`/payments/${p.id}/approve`,b64(await crypto.subtle.sign('Ed25519',key,new TextEncoder().encode(p.message))));await list();show('Approved')}
+</script></html>

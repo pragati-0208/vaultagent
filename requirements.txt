@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+cryptography
+argon2-cffi
+pytest
+httpx
+langgraph
+pypdf

@@ -1,0 +1,5 @@
+Invoice: INV-001
+Vendor: Sharma Traders
+Account: 112233445566
+Amount: 45000
+Due: 30 December 2026
