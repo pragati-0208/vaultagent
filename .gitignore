@@ -3,3 +3,9 @@
 __pycache__/
 .venv/
 ml/model/
+
+ml/model*/
+ml/runs/
+
+ml/model*/
+ml/runs/
