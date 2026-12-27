@@ -34,3 +34,17 @@ OpenAI-compatible API set LLM_URL, LLM_KEY and LLM_MODEL. Masking covers only em
 
 ## Not built yet
 MCP server, embedding search, React UI, PostgreSQL, ONNX export, full agent ablation study.
+## Detector results
+deepset/prompt-injections, 116 test examples, mean of 3 seeds.
+
+| Method | Recall | False positives | F1 |
+|---|---|---|---|
+| Keyword rules | 0.0% | 0% | 0.000 |
+| DistilBERT + LoRA | 91.1% | 0% | 0.953 |
+| Full fine-tuning | 93.9% | 0% | 0.969 |
+
+The first LoRA model trained only on this data flagged 4 of 10 safe invoice lines.
+After adding 300 synthetic invoice lines (one seed): 88.3% recall on the test set,
+0 of 10 new safe lines flagged, 2 of 3 new attacks caught. These checks are very small.
+The trained model is not in this repository; run `python -m ml.train_v3`,
+then rename `ml/model-v3` to `ml/model`.
